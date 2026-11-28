@@ -35,7 +35,7 @@ An automated web scraping workflow built using n8n to extract book information, 
 ## Workflow Architecture
 
 Webhook → HTTP Request → HTML Extraction → Split Out → HTML Extraction → Edit Fields → Convert to Excel → Respond to Webhook
-![Workflow Diagram](workflow.png)
+![Workflow Diagram](books_workflow.png)
 
 ## How to Use
 
