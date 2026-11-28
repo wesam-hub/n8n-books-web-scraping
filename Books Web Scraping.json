@@ -1,0 +1,317 @@
+{
+  "name": "Books Web Scraping",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://books.toscrape.com/",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "responseContainsNextURL",
+              "nextURL": "={{ 'https://books.toscrape.com/catalogue/page-' + ($pageCount + 2) + '.html' }}",
+              "limitPagesFetched": true,
+              "maxRequests": 50,
+              "requestInterval": 1000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        176,
+        -160
+      ],
+      "id": "d49f2957-5d94-4468-be83-405acf081263",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "books",
+              "cssSelector": "article.product_pod",
+              "returnValue": "html",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        -160
+      ],
+      "id": "01440067-c9ee-4252-a76a-3755cfd8a809",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "books",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        -160
+      ],
+      "id": "23af8ea3-5ce6-4e80-8b64-2ac26e204d57",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "books",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "name",
+              "cssSelector": "h3 a",
+              "returnValue": "attribute",
+              "attribute": "title"
+            },
+            {
+              "key": "price",
+              "cssSelector": "=p.price_color"
+            },
+            {
+              "key": "rating",
+              "cssSelector": "p.star-rating",
+              "returnValue": "attribute",
+              "attribute": "class"
+            },
+            {
+              "key": "availability",
+              "cssSelector": "p.availability"
+            },
+            {
+              "key": "book_url",
+              "cssSelector": "h3 a",
+              "returnValue": "attribute",
+              "attribute": "href"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        -160
+      ],
+      "id": "5098eb14-e273-4f63-97cd-11fe580762a7",
+      "name": "HTML1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ae4c3724-6e3c-4f30-ba28-2ecba83f4211",
+              "name": "name",
+              "value": "={{ $json.name || \"Unknown\" }}",
+              "type": "string"
+            },
+            {
+              "id": "cf9ea11d-6a3e-41c9-9fc8-9883f09ae987",
+              "name": "price",
+              "value": "={{ $json.price || \"Unknown\" }}",
+              "type": "string"
+            },
+            {
+              "id": "b59518b5-bdde-43f9-83cb-3a54ef556e14",
+              "name": "rating",
+              "value": "={{ ($json.rating || \"\").replace(\"star-rating \", \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "21a8d871-091e-4929-ad13-915a1ca0ac5c",
+              "name": "availability",
+              "value": "={{ ($json.availability || \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "bd06256c-9266-451f-9716-f8576edce172",
+              "name": "book_url",
+              "value": "={{ $json.book_url ? 'https://books.toscrape.com/catalogue/' + $json.book_url.replace(/^catalogue\\//, '') : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        768,
+        80
+      ],
+      "id": "72b5c5fa-b02c-458e-9250-4d4396f18f9c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "books.xlsx",
+          "headerRow": true,
+          "sheetName": "Books"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        -96
+      ],
+      "id": "0a22de4c-7ba1-4d9c-bca7-274afbc8b6ec",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "path": "download-books",
+        "authentication": "basicAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -48,
+        -96
+      ],
+      "id": "811d051d-de24-4e50-9a2e-e4bc79ae6310",
+      "name": "Webhook",
+      "webhookId": "99ab9311-93e6-4381-bf54-74e6dbeee3e4",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "Q97Qymqv3qZ8DSFQ",
+          "name": "Unnamed credential 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "responseDataSource": "set",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Disposition",
+                "value": "attachment; filename=\"books.xlsx\""
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1030,
+        80
+      ],
+      "id": "b833f9da-ca69-4498-9870-21c7dfb3ed1f",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "HTML1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6090ae64-ac12-4085-8dee-a10a57327b02",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ead23f7ef4cfbc7d29df774d72dd77c5b90b16304d9fdcd52d19eec6f7eb1ee3"
+  },
+  "nodeGroups": [],
+  "id": "KF3cXcRKP0EGufZb",
+  "tags": []
+}
